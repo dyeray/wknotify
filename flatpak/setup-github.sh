@@ -8,7 +8,7 @@ url=https://github.com/$repo.git
 git diff --quiet master -- .github flatpak io.github.wknotify.yml || exit 1
 git cat-file -e master:.github/workflows/release.yml
 if ! git remote get-url origin >/dev/null 2>&1; then
-    git remote add origin "$url"
+    git remote add origin "git@github.com:$repo.git"
 fi
 case "$(git remote get-url origin)" in
     "$url"|"https://github.com/$repo"|"git@github.com:$repo.git") ;;
