@@ -2,7 +2,7 @@
 
 wknotify opens WaniKani's live review page in a compact desktop card. The default is up to 10 due items every 60 minutes. Each new capped batch samples the live queue at review time. At least one item must already be loaded by WaniKani to start the quiz.
 
-On Wayland compositors with layer shell version 4 or newer, scheduled reviews appear in a lower-right card. Elsewhere on Wayland, a desktop notification opens the review in a regular window. Closing the card hides the current review so you can resume it from the tray.
+On Wayland compositors with layer shell version 4 or newer, scheduled reviews appear in a lower-right card. Elsewhere on Wayland, a desktop notification opens the review in a regular window. Each scheduled check or manual review reloads the live queue. Clicking the tray replaces even an open batch. Random samples can overlap, and if all due items fit, the batch includes them all.
 
 ## Flatpak (Linux x86_64)
 
@@ -87,7 +87,7 @@ cmake --build build
 
 ### Using wknotify
 
-wknotify starts in the tray. Click to review (or sign in first), or use `--review` even when already running. Right-click for **Sign in** when signed out, **Review now**, **Pause reminders** (until resumed or restarted), **Settings**, and **Quit**. Settings lets you change the interval, batch size and **Sound enabled** (on by default). Turning sound off mutes review audio and asks the desktop to silence reminder notifications. The embedded browser retains session cookies across restarts until WaniKani expires or revokes the session.
+wknotify starts in the tray. If WaniKani redirects the startup check to sign-in, click the desktop notification to sign in inside wknotify. Click to review (or sign in first), or use `--review` even when already running. Right-click for **Sign in** when signed out, **Review now**, **Pause reminders** (until resumed or restarted), **Settings**, and **Quit**. Settings lets you change the interval, batch size and **Sound enabled** (on by default). Turning sound off mutes review audio and asks the desktop to silence reminder notifications. The embedded browser retains session cookies across restarts until WaniKani expires or revokes the session.
 
 **Start wknotify at login** is off by default. Enable it in Settings to start quietly in the tray when you sign in to your Linux desktop. Flatpak uses the desktop background portal, which may ask for confirmation. Native builds use your personal XDG autostart directory and the current executable path. If you move the executable, disable and re-enable the setting.
 
@@ -103,4 +103,4 @@ Qt is cross-platform. This release targets Linux Wayland, with other desktop pla
 ctest --test-dir build --output-on-failure
 ```
 
-The adapter test uses Node.js 18 or later. It exercises session sizing against a fixture of WaniKani's review controller. For a live check, sign in, close and restart wknotify, and start a review. Test batches smaller and larger than 10, hide and resume a batch, and confirm the remaining due items on the WaniKani dashboard. The queue limiter uses WaniKani's internal review controller. A site change can make the adapter fail, in which case the app shows an error on manual review and offers to open WaniKani in the browser.
+The adapter test uses Node.js 18 or later. It exercises session sizing against a fixture of WaniKani's review controller. For a live check, sign in, close and restart wknotify, and start a review. Test batches smaller and larger than 10, close a batch and start a fresh one from the tray, and confirm the remaining due items on the WaniKani dashboard. The queue limiter uses WaniKani's internal review controller. A site change can make the adapter fail, in which case the app shows an error on manual review and offers to open WaniKani in the browser.

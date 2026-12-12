@@ -70,14 +70,6 @@ Item {
             return
         }
 
-        if (phase === "ready") {
-            if (manual || (app.desktop.anchored && !card.visible))
-                showCard(manual)
-            else if (!card.visible)
-                app.desktop.remind(qsTr("Resume your WaniKani review."), "review", preferences.soundEnabled)
-            return
-        }
-
         if (phase === "loading" && manual) {
             requested = true
             dismissed = false
@@ -112,6 +104,17 @@ Item {
             card.hide()
     }
 
+    function requireSignIn(manual) {
+        desktop.signedInChanged(false)
+        phase = "sign-in"
+        if (manual) {
+            signIn(true)
+        } else if (!dismissed && !hasRemindedForLogin) {
+            hasRemindedForLogin = true
+            desktop.remind(qsTr("Sign in to start scheduled reviews."), "login", preferences.soundEnabled)
+        }
+    }
+
     function reviewRoute(path) {
         if (phase !== "loading" && phase !== "ready")
             return
@@ -120,15 +123,8 @@ Item {
             attempt++
             loadTimeout.stop()
             prepare.stop()
-            desktop.signedInChanged(false)
-            phase = "sign-in"
             card.hide()
-            if (requested) {
-                signIn(true)
-            } else if (!dismissed && !hasRemindedForLogin) {
-                hasRemindedForLogin = true
-                app.desktop.remind(qsTr("Sign in to start scheduled reviews."), "login", preferences.soundEnabled)
-            }
+            requireSignIn(requested)
         } else if (isDashboard(path) || (phase === "ready" && path === donePath)) {
             desktop.signedInChanged(true)
             const finished = phase === "ready"
@@ -180,8 +176,10 @@ Item {
                 app.attempt !== 0 || login.visible)
                 return
             const path = app.sitePath(info.url)
-            if (path === "/login" || path === "/dashboard")
-                app.desktop.signedInChanged(path === "/dashboard")
+            if (path === "/login")
+                app.requireSignIn(false)
+            else if (path === "/dashboard")
+                app.desktop.signedInChanged(true)
         }
     }
 
