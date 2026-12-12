@@ -1,0 +1,37 @@
+id: io.github.wknotify
+runtime: org.kde.Platform
+runtime-version: '6.11'
+sdk: org.kde.Sdk
+base: io.qt.qtwebengine.BaseApp
+base-version: '6.11'
+command: wknotify
+finish-args:
+  - --share=network
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --socket=pulseaudio
+  - --device=dri
+  - --talk-name=org.freedesktop.Notifications
+  - --talk-name=org.kde.StatusNotifierWatcher
+cleanup:
+  - /include
+  - /lib/cmake
+  - /lib/pkgconfig
+cleanup-commands:
+  - /app/cleanup-BaseApp.sh
+modules:
+  - name: layer-shell-qt
+    buildsystem: cmake-ninja
+    config-opts: [-DBUILD_TESTING=OFF]
+    sources:
+      - type: archive
+        url: https://download.kde.org/stable/plasma/6.8.4/layer-shell-qt-6.8.4.tar.xz
+        sha256: 56a82dfa65ac139561bc27c68768746ba4ad521eb85112b3c41308bf301c9130
+  - name: wknotify
+    buildsystem: cmake-ninja
+    config-opts: [-DBUILD_TESTING=OFF, -DCMAKE_BUILD_TYPE=Release]
+    sources:
+      - type: dir
+        path: .
+        skip: [.git, build, .flatpak-builder]

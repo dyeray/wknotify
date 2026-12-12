@@ -4,6 +4,40 @@ wknotify opens WaniKani's live review page in a compact desktop card. The defaul
 
 On Wayland compositors with layer shell version 4 or newer, scheduled reviews appear in a lower-right card. Elsewhere on Wayland, a desktop notification opens the review in a regular window. Closing the card hides the current review so you can resume it from the tray.
 
+## Flatpak (Linux x86_64)
+
+After the first successful release, install from the signed repository:
+
+```sh
+flatpak install --user https://dyeray.github.io/wknotify/wknotify.flatpakref
+flatpak run io.github.wknotify
+```
+
+Use `flatpak update --user` for updates. Alternatively, download the
+`.flatpak` bundle from [Releases](https://github.com/dyeray/wknotify/releases).
+Both installers use Flathub for the KDE runtime. Use a desktop with tray support.
+
+### Publishing (maintainer only)
+
+From a checkout on master with GitHub CLI authenticated as a repository
+administrator (including workflow write access), Git and GnuPG installed, run:
+
+```sh
+./flatpak/setup-github.sh
+```
+
+This configures GitHub Pages for Actions, stores a dedicated signing key in
+the `FLATPAK_SIGNING_KEY` Actions secret if missing, and pushes master.
+Back up the generated private key from your local GnuPG keyring securely;
+it has no passphrase. Keep the same key for future updates. Only trusted
+maintainers should have permission to change publishing workflows.
+
+Every push to master runs tests and builds from source with the KDE 6.11 SDK,
+Qt WebEngine BaseApp and LayerShellQt. The workflow run number is the tag,
+release name and Flatpak commit version (failed runs can leave gaps).
+Pages serves the current stable repository; GitHub Releases keeps older
+bundles. Rerun a failed workflow to retry the same number.
+
 ## Build and run
 
 ### Build with Podman

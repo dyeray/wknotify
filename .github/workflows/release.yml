@@ -1,0 +1,68 @@
+name: Flatpak release
+on:
+  push:
+    branches: [master]
+
+concurrency:
+  group: flatpak-release
+  queue: max
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    env:
+      VERSION: ${{ github.run_number }}
+      APP: io.github.wknotify
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: node --test tests/review.test.cjs
+      - name: Install Flatpak tooling
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y flatpak flatpak-builder
+          flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+      - name: Build against the KDE SDK
+        run: |
+          SITE="$RUNNER_TEMP/site"
+          echo "SITE=$SITE" >> "$GITHUB_ENV"
+          mkdir -p "$SITE"
+          flatpak-builder --user --install-deps-from=flathub --default-branch=stable \
+            --subject="wknotify $VERSION" --repo="$SITE/repo" "$RUNNER_TEMP/app" "$APP.yml"
+          flatpak build "$RUNNER_TEMP/app" sh -ec 'ldd /app/bin/wknotify > /tmp/libs; cat /tmp/libs; ! grep -q "not found" /tmp/libs'
+      - id: pages
+        uses: actions/configure-pages@v5
+      - name: Sign repository and build installers
+        env:
+          SIGNING_KEY: ${{ secrets.FLATPAK_SIGNING_KEY }}
+          BASE_URL: ${{ steps.pages.outputs.base_url }}
+        run: bash flatpak/package.sh
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: ${{ env.SITE }}
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          files=("wknotify-$VERSION-x86_64.flatpak" "$SITE/wknotify.flatpakref")
+          if gh release view "$VERSION" >/dev/null 2>&1; then
+            test "$(git ls-remote "https://github.com/$GITHUB_REPOSITORY.git" "refs/tags/$VERSION" | cut -f1)" = "$GITHUB_SHA"
+            gh release upload "$VERSION" "${files[@]}" --clobber
+          else
+            gh release create "$VERSION" "${files[@]}" --target "$GITHUB_SHA" \
+              --title "$VERSION" --notes "Install wknotify.flatpakref for updates, or download the x86_64 bundle."
+          fi
+      - name: Publish repository unless rerunning an older release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          latest=$(gh release list --limit 100 --json tagName --jq '.[].tagName' | sort -nr | head -1)
+          if (( VERSION >= latest )); then echo 'DEPLOY=yes' >> "$GITHUB_ENV"; fi
+      - uses: actions/deploy-pages@v4
+        if: env.DEPLOY == 'yes'
