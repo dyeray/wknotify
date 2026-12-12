@@ -16,28 +16,34 @@ jobs:
   release:
     runs-on: ubuntu-24.04
     env:
-      VERSION: ${{ github.run_number }}
       APP: io.github.wknotify
     steps:
       - uses: actions/checkout@v4
         with:
+          fetch-depth: 0
           persist-credentials: false
       - run: node --test tests/review.test.cjs
       - name: Install Flatpak tooling
         run: |
           sudo apt-get update
-          sudo apt-get install -y flatpak flatpak-builder
+          sudo apt-get install -y flatpak flatpak-builder ostree libxml2-utils
           flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
-      - name: Build against the KDE SDK
-        run: |
-          SITE="$RUNNER_TEMP/site"
-          echo "SITE=$SITE" >> "$GITHUB_ENV"
-          mkdir -p "$SITE"
-          flatpak-builder --user --install-deps-from=flathub --default-branch=stable \
-            --subject="wknotify $VERSION" --repo="$SITE/repo" "$RUNNER_TEMP/app" "$APP.yml"
-          flatpak build "$RUNNER_TEMP/app" sh -ec 'ldd /app/bin/wknotify > /tmp/libs; cat /tmp/libs; ! grep -q "not found" /tmp/libs'
       - id: pages
         uses: actions/configure-pages@v5
+      - name: Restore Flatpak history and determine the next version
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASE_URL: ${{ steps.pages.outputs.base_url }}
+        run: |
+          export SITE="$RUNNER_TEMP/site"
+          echo "SITE=$SITE" >> "$GITHUB_ENV"
+          mkdir -p "$SITE"
+          bash flatpak/prepare.sh
+      - name: Build against the KDE SDK
+        run: |
+          flatpak-builder --user --install-deps-from=flathub --default-branch=stable \
+            --subject="wknotify $VERSION" --body="Source $GITHUB_SHA" --repo="$SITE/repo" "$RUNNER_TEMP/app" "$APP.yml"
+          flatpak build "$RUNNER_TEMP/app" sh -ec 'ldd /app/bin/wknotify > /tmp/libs; cat /tmp/libs; ! grep -q "not found" /tmp/libs'
       - name: Build installers
         env:
           BASE_URL: ${{ steps.pages.outputs.base_url }}
@@ -57,11 +63,4 @@ jobs:
             gh release create "$VERSION" "${files[@]}" --target "$GITHUB_SHA" \
               --title "$VERSION" --notes "Install wknotify.flatpakref for updates, or download the x86_64 bundle."
           fi
-      - name: Publish repository unless rerunning an older release
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          latest=$(gh release list --limit 100 --json tagName --jq '.[].tagName' | sort -nr | head -1)
-          if (( VERSION >= latest )); then echo 'DEPLOY=yes' >> "$GITHUB_ENV"; fi
       - uses: actions/deploy-pages@v4
-        if: env.DEPLOY == 'yes'

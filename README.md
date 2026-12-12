@@ -29,10 +29,14 @@ access, then run this from the master branch.
 This configures GitHub Pages for Actions and pushes master.
 
 Every push to master runs tests and builds from source with the KDE 6.11 SDK,
-Qt WebEngine BaseApp and LayerShellQt. The workflow run number is the tag,
-release name and Flatpak commit version (failed runs can leave gaps).
-Pages serves the current stable repository; GitHub Releases keeps older
-bundles. Rerun a failed workflow to retry the same number.
+Qt WebEngine BaseApp and LayerShellQt. Each release increments the published
+Flatpak version by one. The same integer appears in AppStream, the GitHub
+release, the tag and the bundle filename. Builds use a temporary VERSION
+file in the runner checkout.
+
+GitHub Pages serves the full Flatpak history. GitHub Releases also keeps
+the individual bundles. If publishing fails, rerun the failed workflow
+before publishing another release.
 
 ## Build and run
 

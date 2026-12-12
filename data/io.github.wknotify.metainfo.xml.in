@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.wknotify</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <name>wknotify</name>
+  <summary>Review WaniKani items in a desktop card</summary>
+  <description>
+    <p>Get reminders when WaniKani reviews are due and complete short batches of reviews from your desktop.</p>
+  </description>
+  <launchable type="desktop-id">io.github.wknotify.desktop</launchable>
+  <releases>
+    <release version="@PROJECT_VERSION@" date="@RELEASE_DATE@"/>
+  </releases>
+</component>

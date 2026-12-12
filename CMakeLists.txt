@@ -1,5 +1,9 @@
 cmake_minimum_required(VERSION 3.21)
-project(wknotify VERSION 0.1.0 LANGUAGES CXX)
+set(WKNOTIFY_VERSION 0)
+if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/VERSION")
+    file(STRINGS VERSION WKNOTIFY_VERSION LIMIT_COUNT 1)
+endif()
+project(wknotify VERSION ${WKNOTIFY_VERSION} LANGUAGES CXX)
 
 find_package(Qt6 6.9 REQUIRED COMPONENTS Quick QuickControls2 WebEngineQuick Widgets Network)
 qt_standard_project_setup(REQUIRES 6.9)
@@ -22,6 +26,10 @@ qt_add_resources(wknotify "ui" PREFIX "/" FILES
 include(GNUInstallDirs)
 install(TARGETS wknotify RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    string(TIMESTAMP RELEASE_DATE "%Y-%m-%d" UTC)
+    configure_file(data/io.github.wknotify.metainfo.xml.in io.github.wknotify.metainfo.xml @ONLY)
+    install(FILES "${CMAKE_CURRENT_BINARY_DIR}/io.github.wknotify.metainfo.xml"
+        DESTINATION ${CMAKE_INSTALL_DATADIR}/metainfo)
     install(FILES data/io.github.wknotify.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
     install(FILES src/wknotify.svg DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/apps
         RENAME io.github.wknotify.svg)
