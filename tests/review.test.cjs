@@ -86,3 +86,40 @@ test("an all-ID draw still starts with a random loaded subject", () => {
     assert.deepEqual(Array.from(queue.activeQueue, s => s.id), [3]);
     assert.deepEqual(Array.from(queue.remainingIds), [5]);
 });
+
+test("retry is opt-in, reversible and does not stack", () => {
+    const { context, run } = fixture();
+    const fail = { action: "fail", message: null };
+    const checker = { evaluate() { assert.equal(this, checker); return fail; } };
+    const original = checker.evaluate;
+    context.Stimulus.controllers = [{ answerChecker: checker }];
+    run(10);
+    assert.equal(checker.evaluate, original);
+    context.capReview(10, true);
+    context.setReviewRetry(true);
+    const question = { item: { id: 1 }, questionType: "meaning", response: "typo" };
+    assert.equal(checker.evaluate(question).action, "retry");
+    assert.equal(checker.evaluate({ ...question, response: "other" }).action, "retry");
+    assert.equal(checker.evaluate(question).action, "retry");
+    assert.equal(checker.evaluate(question), fail);
+    context.setReviewRetry(false);
+    assert.equal(checker.evaluate, original);
+});
+
+test("retry preserves native results and falls back on unknown site versions", () => {
+    const { context, run } = fixture();
+    run(10);
+    assert.equal(context.capReview(10, true).state, "ready");
+    const checker = { evaluate: q => q.result };
+    context.Stimulus.controllers = [{ answerChecker: checker }];
+    context.setReviewRetry(true);
+    const question = { item: { id: 1 }, questionType: "reading", response: "a" };
+    for (const action of ["pass", "retry", "unknown"]) {
+        const result = { action };
+        assert.equal(checker.evaluate({ ...question, result }), result);
+    }
+    const result = { action: "fail" };
+    assert.equal(checker.evaluate({ result }), result);
+    for (const id of [1, 2])
+        assert.equal(checker.evaluate({ ...question, item: { id }, result }).action, "retry");
+});

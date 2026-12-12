@@ -11,8 +11,8 @@ ApplicationWindow {
     signal dismiss()
 
     title: heading
-    width: Math.min(320, Screen.desktopAvailableWidth - 40)
-    height: Math.min(364, Screen.desktopAvailableHeight - 40)
+    width: Math.min(387, Screen.desktopAvailableWidth - 40)
+    height: Math.min(440, Screen.desktopAvailableHeight - 40)
     minimumWidth: 300
     minimumHeight: 300
     color: "transparent"

@@ -149,6 +149,12 @@ Item {
         property int minutes: 60
         property int batchSize: 10
         property bool soundEnabled: true
+        property bool retryEnabled: false
+
+        onRetryEnabledChanged: {
+            if (app.phase === "ready" && app.sitePath(review.url) === app.reviewPath)
+                review.runJavaScript("setReviewRetry(" + retryEnabled + ")")
+        }
 
         onMinutesChanged: app.desktop.schedule(minutes, app.paused)
     }
@@ -204,7 +210,7 @@ Item {
         onTriggered: {
             const request = app.attempt
             const script = app.desktop.reviewScript
-                           + "\ntry { capReview(" + app.sessionLimit + ") } catch { ({ state: 'failed' }) }"
+                           + "\ntry { capReview(" + app.sessionLimit + ", " + preferences.retryEnabled + ") } catch { ({ state: 'failed' }) }"
             review.runJavaScript(script, (result) => {
                 if (app.attempt !== request || app.phase !== "loading")
                     return
@@ -419,14 +425,15 @@ Item {
         id: settings
         title: qsTr("wknotify settings")
         width: 400
-        height: 295
+        height: 340
         minimumWidth: 340
-        minimumHeight: 280
+        minimumHeight: 325
         onVisibleChanged: {
             if (visible) {
                 intervalBox.value = preferences.minutes
                 batchBox.value = preferences.batchSize
                 soundBox.checked = preferences.soundEnabled
+                retryBox.checked = preferences.retryEnabled
             }
         }
 
@@ -434,6 +441,7 @@ Item {
             preferences.minutes = intervalBox.value
             preferences.batchSize = batchBox.value
             preferences.soundEnabled = soundBox.checked
+            preferences.retryEnabled = retryBox.checked
         }
 
         footer: DialogButtonBox {
@@ -493,6 +501,11 @@ Item {
             CheckBox {
                 id: soundBox
                 text: qsTr("Sound enabled")
+            }
+
+            CheckBox {
+                id: retryBox
+                text: qsTr("Allow retrying incorrect answers")
             }
 
             Item { Layout.fillHeight: true }
