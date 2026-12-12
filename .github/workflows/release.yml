@@ -38,9 +38,8 @@ jobs:
           flatpak build "$RUNNER_TEMP/app" sh -ec 'ldd /app/bin/wknotify > /tmp/libs; cat /tmp/libs; ! grep -q "not found" /tmp/libs'
       - id: pages
         uses: actions/configure-pages@v5
-      - name: Sign repository and build installers
+      - name: Build installers
         env:
-          SIGNING_KEY: ${{ secrets.FLATPAK_SIGNING_KEY }}
           BASE_URL: ${{ steps.pages.outputs.base_url }}
         run: bash flatpak/package.sh
       - uses: actions/upload-pages-artifact@v3

@@ -19,12 +19,4 @@ if gh api "repos/$repo/pages" --silent 2>/dev/null; then
 else
     gh api --method POST "repos/$repo/pages" -f build_type=workflow --silent
 fi
-secrets=$(gh secret list -R "$repo" --json name --jq '.[].name')
-if ! grep -Fxq FLATPAK_SIGNING_KEY <<< "$secrets"; then
-    uid="wknotify Flatpak <dyeray@users.noreply.github.com>"
-    if ! gpg --list-secret-keys "$uid" >/dev/null 2>&1; then
-        gpg --batch --passphrase '' --quick-generate-key "$uid" rsa3072 sign 0
-    fi
-    gpg --armor --export-secret-keys "$uid" | gh secret set FLATPAK_SIGNING_KEY -R "$repo"
-fi
 git -c credential.helper= -c 'credential.helper=!gh auth git-credential' push origin master
