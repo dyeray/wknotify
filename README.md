@@ -1,0 +1,68 @@
+# wknotify
+
+wknotify opens WaniKani's live review page in a compact desktop card. The default is up to 10 due items every 60 minutes. Each new capped batch samples the live queue at review time. At least one item must already be loaded by WaniKani to start the quiz.
+
+On Wayland compositors with layer shell version 4 or newer, scheduled reviews appear in a lower-right card. Elsewhere on Wayland, a desktop notification opens the review in a regular window. Closing the card hides the current review so you can resume it from the tray.
+
+## Build and run
+
+### Build with Podman
+
+From the project root, run as your normal user:
+
+```sh
+./build.sh
+```
+
+The first run creates a Fedora 44 container and installs the build tools
+inside it. Subsequent runs reuse that container and the CMake cache. No
+custom image build or `sudo` is needed. The script builds in Release mode
+and runs CTest. On SELinux systems, the `:Z` mount relabels this checkout
+for private container access.
+
+Run the app on your desktop with `./build/podman/wknotify`. The binary is
+dynamically linked, so the host still needs compatible runtime libraries
+(including Qt 6, Qt WebEngine, Qt Wayland and LayerShellQt). The builder
+doesn't bundle them.
+
+### Optional: build a reusable image
+
+To use a prebuilt toolchain across multiple checkouts instead, run:
+
+```sh
+podman build -t localhost/wknotify-builder .
+podman run --pull=never --rm -v "$PWD:/workspace:Z" localhost/wknotify-builder
+```
+
+### Build natively
+
+The Linux build needs a C++17 compiler, CMake, Qt 6.9 or later with Quick, Quick Controls, Widgets, WebEngine Quick, Network and D-Bus, plus the Qt Wayland runtime, LayerShellQt 6.6 or later, and Wayland client development files. Use Qt and Qt WebEngine packages from compatible releases.
+
+For example, on Fedora:
+
+```sh
+sudo dnf install gcc-c++ cmake ninja-build qt6-qtbase-devel qt6-qtdeclarative-devel \
+  qt6-qtwebengine-devel qt6-qtwayland layer-shell-qt-devel wayland-devel
+```
+
+```sh
+cmake -S . -B build -G Ninja
+cmake --build build
+./build/wknotify
+```
+
+### Using wknotify
+
+wknotify starts in the tray. Click to review (or sign in first), or use `--review` even when already running. Right-click for **Sign in** when signed out, **Review now**, **Pause reminders** (until resumed or restarted), **Settings**, and **Quit**. Settings lets you change the interval, batch size and **Sound enabled** (on by default). Turning sound off mutes review audio and asks the desktop to silence reminder notifications. The embedded browser retains session cookies across restarts until WaniKani expires or revokes the session.
+
+Reminders follow a fixed interval. Ticks during an open review or sign-in are skipped, not queued. For example, with a 10-minute interval, closing a scheduled review after 15 minutes leaves 5 minutes until the next check.
+
+Qt is cross-platform. This release targets Linux Wayland, with other desktop platforms awaiting native builds and testing.
+
+## Checks
+
+```sh
+ctest --test-dir build --output-on-failure
+```
+
+The adapter test uses Node.js 18 or later. It exercises session sizing against a fixture of WaniKani's review controller. For a live check, sign in, close and restart wknotify, and start a review. Test batches smaller and larger than 10, hide and resume a batch, and confirm the remaining due items on the WaniKani dashboard. The queue limiter uses WaniKani's internal review controller. A site change can make the adapter fail, in which case the app shows an error on manual review and offers to open WaniKani in the browser.

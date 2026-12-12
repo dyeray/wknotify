@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=wknotify
+Comment=WaniKani review reminders
+Exec=wknotify
+Icon=io.github.wknotify
+Terminal=false
+Categories=Education;Languages;

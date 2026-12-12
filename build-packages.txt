@@ -1,0 +1,11 @@
+gcc-c++
+cmake
+ninja-build
+nodejs
+pkgconf-pkg-config
+qt6-qtbase-devel
+qt6-qtdeclarative-devel
+qt6-qtwebengine-devel
+qt6-qtwayland
+layer-shell-qt-devel
+wayland-devel
