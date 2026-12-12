@@ -18,7 +18,7 @@ jobs:
     env:
       APP: io.github.wknotify
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           fetch-depth: 0
           persist-credentials: false
@@ -29,10 +29,9 @@ jobs:
           sudo apt-get install -y flatpak flatpak-builder ostree libxml2-utils
           flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
       - id: pages
-        uses: actions/configure-pages@v5
+        uses: actions/configure-pages@v6
       - name: Restore Flatpak history and determine the next version
         env:
-          GH_TOKEN: ${{ github.token }}
           BASE_URL: ${{ steps.pages.outputs.base_url }}
         run: |
           export SITE="$RUNNER_TEMP/site"
@@ -42,7 +41,9 @@ jobs:
       - name: Build against the KDE SDK
         run: |
           flatpak-builder --user --install-deps-from=flathub --default-branch=stable \
-            --subject="wknotify $VERSION" --body="Source $GITHUB_SHA" --repo="$SITE/repo" "$RUNNER_TEMP/app" "$APP.yml"
+            --subject="wknotify $VERSION" --repo="$SITE/repo" "$RUNNER_TEMP/app" "$APP.yml"
+          test -f "$RUNNER_TEMP/app/files/lib/plugins/wayland-shell-integration/liblayer-shell.so"
+          test ! -e "$RUNNER_TEMP/app/files/lib/libexec/webenginedriver"
           flatpak build "$RUNNER_TEMP/app" sh -ec 'ldd /app/bin/wknotify > /tmp/libs; cat /tmp/libs; ! grep -q "not found" /tmp/libs'
       - name: Build installers
         env:

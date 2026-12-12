@@ -15,7 +15,11 @@ flatpak run io.github.wknotify
 
 Use `flatpak update --user` for updates. Alternatively, download the
 `.flatpak` bundle from [Releases](https://github.com/dyeray/wknotify/releases).
-Both installers use Flathub for the KDE runtime. Use a desktop with tray support.
+Both installers use Flathub for the shared KDE runtime. Use a desktop with tray support.
+
+The package includes Flathub’s [Qt WebEngine BaseApp](https://github.com/flathub/io.qt.qtwebengine.BaseApp)
+for sign-in and reviews. It also builds [LayerShellQt](https://invent.kde.org/plasma/layer-shell-qt)
+from the KDE release pinned in the manifest to position the floating card on Wayland.
 
 ### Publishing (maintainer only)
 

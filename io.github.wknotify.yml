@@ -20,10 +20,13 @@ cleanup:
   - /lib/pkgconfig
 cleanup-commands:
   - /app/cleanup-BaseApp.sh
+  - rm -f /app/lib/libexec/webenginedriver
 modules:
   - name: layer-shell-qt
     buildsystem: cmake-ninja
     config-opts: [-DBUILD_TESTING=OFF]
+    post-install:
+      - install -Dm644 -t /app/share/licenses/layer-shell-qt LICENSES/*.txt src/*.license
     sources:
       - type: archive
         url: https://download.kde.org/stable/plasma/6.8.4/layer-shell-qt-6.8.4.tar.xz
