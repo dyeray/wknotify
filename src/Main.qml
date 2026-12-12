@@ -425,42 +425,68 @@ Item {
         id: settings
         title: qsTr("wknotify settings")
         width: 400
-        height: 340
+        height: 430
         minimumWidth: 340
-        minimumHeight: 325
+        minimumHeight: 415
+        property bool saving: false
+        property bool closeAfterSave: false
+        property bool startupEnabled: false
+        onClosing: (event) => { event.accepted = !saving }
         onVisibleChanged: {
             if (visible) {
                 intervalBox.value = preferences.minutes
                 batchBox.value = preferences.batchSize
                 soundBox.checked = preferences.soundEnabled
                 retryBox.checked = preferences.retryEnabled
+                startupEnabled = app.desktop.autostart.enabled()
+                startupBox.checked = startupEnabled
+                startupError.visible = false
             }
         }
 
-        function save() {
+        function save(closeAfter) {
             preferences.minutes = intervalBox.value
             preferences.batchSize = batchBox.value
             preferences.soundEnabled = soundBox.checked
             preferences.retryEnabled = retryBox.checked
+            startupError.visible = false
+            if (startupBox.checked !== startupEnabled) {
+                closeAfterSave = closeAfter
+                saving = true
+                app.desktop.autostart.apply(startupBox.checked)
+            } else if (closeAfter) {
+                close()
+            }
+        }
+
+        Connections {
+            target: app.desktop.autostart
+            function onFinished(success) {
+                settings.saving = false
+                settings.startupEnabled = app.desktop.autostart.enabled()
+                startupBox.checked = settings.startupEnabled
+                startupError.visible = !success
+                if (success && settings.closeAfterSave)
+                    settings.close()
+            }
         }
 
         footer: DialogButtonBox {
+            enabled: !settings.saving
             standardButtons: DialogButtonBox.Ok | DialogButtonBox.Apply | DialogButtonBox.Cancel
             onClicked: (button) => {
                 if (button.DialogButtonBox.buttonRole === DialogButtonBox.ApplyRole)
-                    settings.save()
+                    settings.save(false)
             }
-            onAccepted: {
-                settings.save()
-                settings.close()
-            }
+            onAccepted: settings.save(true)
             onRejected: settings.close()
         }
 
         ColumnLayout {
             anchors.fill: parent
             anchors.margins: 24
-            spacing: 14
+            spacing: 12
+            enabled: !settings.saving
 
             Label {
                 text: qsTr("Review reminders")
@@ -506,6 +532,20 @@ Item {
             CheckBox {
                 id: retryBox
                 text: qsTr("Allow retrying incorrect answers")
+            }
+
+            CheckBox {
+                id: startupBox
+                visible: Qt.platform.os === "linux"
+                text: qsTr("Start wknotify at login")
+            }
+
+            Label {
+                id: startupError
+                visible: false
+                Layout.fillWidth: true
+                wrapMode: Text.Wrap
+                text: qsTr("Could not change startup. Check your desktop’s autostart permissions.")
             }
 
             Item { Layout.fillHeight: true }

@@ -1,3 +1,4 @@
+#include "Autostart.h"
 #include <QApplication>
 #include <QFile>
 #include <QLocalServer>
@@ -47,6 +48,7 @@ static bool supportsLayerShell()
 class Desktop : public QObject
 {
     Q_OBJECT
+    Q_PROPERTY(QObject *autostart READ autostart CONSTANT)
     Q_PROPERTY(bool anchored READ anchored CONSTANT)
     Q_PROPERTY(QString reviewScript READ reviewScript CONSTANT)
 
@@ -82,6 +84,7 @@ public:
         tray.show();
     }
 
+    QObject *autostart() { return &startup; }
     bool anchored() const { return floating; }
 
     QString reviewScript() const
@@ -193,6 +196,7 @@ private:
             emit reviewRequested();
     }
 
+    Autostart startup;
     QMenu menu;
     QSystemTrayIcon tray;
     QTimer timer;

@@ -89,6 +89,8 @@ cmake --build build
 
 wknotify starts in the tray. Click to review (or sign in first), or use `--review` even when already running. Right-click for **Sign in** when signed out, **Review now**, **Pause reminders** (until resumed or restarted), **Settings**, and **Quit**. Settings lets you change the interval, batch size and **Sound enabled** (on by default). Turning sound off mutes review audio and asks the desktop to silence reminder notifications. The embedded browser retains session cookies across restarts until WaniKani expires or revokes the session.
 
+**Start wknotify at login** is off by default. Enable it in Settings to start quietly in the tray when you sign in to your Linux desktop. Flatpak uses the desktop background portal, which may ask for confirmation. Native builds use your personal XDG autostart directory and the current executable path. If you move the executable, disable and re-enable the setting.
+
 **Allow retrying incorrect answers** is off by default. When enabled, edit an incorrect answer to try again, or submit the same answer again to count it as a miss. This uses WaniKani’s own retry prompt, without an API key or Open Framework. If the site’s answer checker is unavailable, normal grading applies.
 
 Reminders follow a fixed interval. Ticks during an open review or sign-in are skipped, not queued. For example, with a 10-minute interval, closing a scheduled review after 15 minutes leaves 5 minutes until the next check.
