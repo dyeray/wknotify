@@ -1,8 +1,8 @@
 # wknotify
 
-wknotify opens WaniKani's live review page in a compact desktop card. The default is up to 10 due items every 60 minutes. Each new capped batch samples the live queue at review time. At least one item must already be loaded by WaniKani to start the quiz.
+wknotify opens WaniKani's live review page in a compact desktop card every 60 minutes by default. It clicks the native [Wrap Up clock](https://knowledge.wanikani.com/wanikani/review-buttons/) to start a short session of up to 10 items. WaniKani controls ordering, grading and submission. Choose **Shuffled** in WaniKani’s [app settings](https://knowledge.wanikani.com/wanikani/app-settings/) for random ordering.
 
-On Wayland compositors with layer shell version 4 or newer, scheduled reviews appear in a lower-right card. Elsewhere on Wayland, a desktop notification opens the review in a regular window. Each scheduled check or manual review reloads the live queue. Clicking the tray replaces even an open batch. Random samples can overlap, and if all due items fit, the batch includes them all.
+Reviews appear in a lower-right card. wknotify requires Wayland with layer-shell version 4 or newer and exits on unsupported compositors. Each scheduled check or manual review reloads the review page. Clicking the tray replaces even an open session. Items can repeat across sessions.
 
 ## Flatpak (Linux x86_64)
 
@@ -91,11 +91,9 @@ cmake --build build
 
 ### Using wknotify
 
-wknotify starts in the tray. If WaniKani redirects the startup check to sign-in, click the desktop notification to sign in inside wknotify. Click to review (or sign in first), or use `--review` even when already running. Right-click for **Sign in** when signed out, **Review now**, **Pause reminders** (until resumed or restarted), **Settings**, and **Quit**. Settings lets you change the interval, batch size and **Sound enabled** (on by default). Turning sound off mutes review audio and asks the desktop to silence reminder notifications. The embedded browser retains session cookies across restarts until WaniKani expires or revokes the session.
+wknotify starts in the tray. If WaniKani redirects the startup check to sign-in, click the desktop notification to sign in inside wknotify. Click to review (or sign in first), or use `--review` even when already running. Right-click for **Sign in** when signed out, **Review now**, **Pause reminders** (until resumed or restarted), **Settings**, and **Quit**. Settings lets you change the interval and **Sound enabled** (on by default). Turning sound off mutes review audio and asks the desktop to silence reminder notifications. The embedded browser retains session cookies across restarts until WaniKani expires or revokes the session.
 
 **Start wknotify at login** is off by default. Enable it in Settings to start quietly in the tray when you sign in to your Linux desktop. Flatpak uses the desktop background portal, which may ask for confirmation. Native builds use your personal XDG autostart directory and the current executable path. If you move the executable, disable and re-enable the setting.
-
-**Allow retrying incorrect answers** is off by default. When enabled, edit an incorrect answer to try again, or submit the same answer again to count it as a miss. This uses WaniKani’s own retry prompt, without an API key or Open Framework. If the site’s answer checker is unavailable, normal grading applies.
 
 Reminders follow a fixed interval. Ticks during an open review or sign-in are skipped, not queued. For example, with a 10-minute interval, closing a scheduled review after 15 minutes leaves 5 minutes until the next check.
 
@@ -107,4 +105,4 @@ Qt is cross-platform. This release targets Linux Wayland, with other desktop pla
 ctest --test-dir build --output-on-failure
 ```
 
-The adapter test uses Node.js 18 or later. It exercises session sizing against a fixture of WaniKani's review controller. For a live check, sign in, close and restart wknotify, and start a review. Test batches smaller and larger than 10, close a batch and start a fresh one from the tray, and confirm the remaining due items on the WaniKani dashboard. The queue limiter uses WaniKani's internal review controller. A site change can make the adapter fail, in which case the app shows an error on manual review and offers to open WaniKani in the browser.
+The adapter test uses Node.js 18 or later and simulates WaniKani’s Wrap Up control. For a live check, start a review and verify the clock shows a remaining count. Finish the session and confirm that the card closes. Try again with fewer than 10 items due. If the site changes its controls, manual reviews can show a preparation error and offer to open WaniKani in the browser.

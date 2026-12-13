@@ -49,14 +49,12 @@ class Desktop : public QObject
 {
     Q_OBJECT
     Q_PROPERTY(QObject *autostart READ autostart CONSTANT)
-    Q_PROPERTY(bool anchored READ anchored CONSTANT)
     Q_PROPERTY(QString reviewScript READ reviewScript CONSTANT)
 
 public:
     Desktop()
     {
 #ifdef Q_OS_LINUX
-        floating = supportsLayerShell();
         auto bus = QDBusConnection::sessionBus();
         bus.connect("org.freedesktop.Notifications", "/org/freedesktop/Notifications",
                     "org.freedesktop.Notifications", "ActionInvoked",
@@ -85,7 +83,6 @@ public:
     }
 
     QObject *autostart() { return &startup; }
-    bool anchored() const { return floating; }
 
     QString reviewScript() const
     {
@@ -98,7 +95,7 @@ public:
     Q_INVOKABLE void anchor(QWindow *window) const
     {
 #ifdef Q_OS_LINUX
-        if (!floating || !window)
+        if (!window)
             return;
         auto *surface = LayerShellQt::Window::get(window);
         surface->setScope("wknotify");
@@ -122,40 +119,39 @@ public:
         emit pauseLabelChanged(paused ? tr("Resume reminders") : tr("Pause reminders"));
     }
 
-    Q_INVOKABLE void remind(const QString &message, const QString &action, bool soundEnabled)
+    Q_INVOKABLE void remindSignIn(const QString &message, bool soundEnabled)
     {
 #ifdef Q_OS_LINUX
         auto *watcher = notifyCall("GetCapabilities");
-        connect(watcher, &QDBusPendingCallWatcher::finished, this, [this, message, action, soundEnabled, watcher] {
+        connect(watcher, &QDBusPendingCallWatcher::finished, this, [this, message, soundEnabled, watcher] {
             const QDBusPendingReply<QStringList> reply = *watcher;
             watcher->deleteLater();
             if (!reply.isValid() || !reply.value().contains("actions")) {
-                revealReminder(action);
+                emit signInRequested();
                 return;
             }
 
-            const QString label = action == "login" ? tr("Sign in") : tr("Open reviews");
+            const QString label = tr("Sign in");
             QVariantMap hints;
             if (!soundEnabled)
                 hints.insert(QStringLiteral("suppress-sound"), true);
             auto *notification = notifyCall("Notify",
                 {tr("wknotify"), notificationId, QString("io.github.wknotify"), tr("WaniKani reviews"),
                  message, QStringList{"default", label}, hints, 10000});
-            connect(notification, &QDBusPendingCallWatcher::finished, this, [this, action, notification] {
+            connect(notification, &QDBusPendingCallWatcher::finished, this, [this, notification] {
                 const QDBusPendingReply<uint> result = *notification;
                 notification->deleteLater();
                 if (result.isValid()) {
                     notificationId = result.value();
-                    notificationTarget = action;
                 } else {
-                    revealReminder(action);
+                    emit signInRequested();
                 }
             });
         });
 #else
         Q_UNUSED(soundEnabled);
         Q_UNUSED(message);
-        revealReminder(action);
+        emit signInRequested();
 #endif
     }
 
@@ -174,7 +170,7 @@ private slots:
         if (id != notificationId || (action != "default" && action != "open"))
             return;
         notificationId = 0;
-        revealReminder(notificationTarget);
+        emit signInRequested();
     }
 
 private:
@@ -188,21 +184,11 @@ private:
     }
 #endif
 
-    void revealReminder(const QString &action)
-    {
-        if (action == "login")
-            emit signInRequested();
-        else
-            emit reviewRequested();
-    }
-
     Autostart startup;
     QMenu menu;
     QSystemTrayIcon tray;
     QTimer timer;
-    bool floating = false;
     uint notificationId = 0;
-    QString notificationTarget;
 };
 
 int main(int argc, char **argv)
@@ -214,6 +200,12 @@ int main(int argc, char **argv)
 #endif
     QtWebEngineQuick::initialize();
     QApplication app(argc, argv);
+#ifdef Q_OS_LINUX
+    if (!supportsLayerShell()) {
+        qCritical("wknotify requires a Wayland compositor with layer-shell version 4 or newer.");
+        return 1;
+    }
+#endif
     QQuickStyle::setStyle("Fusion");
     app.setDesktopFileName("io.github.wknotify");
     app.setQuitOnLastWindowClosed(false);

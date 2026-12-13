@@ -5,7 +5,6 @@ import QtQuick.Layouts
 ApplicationWindow {
     id: card
 
-    property bool anchored: false
     property alias content: body.data
     property string heading: qsTr("WaniKani reviews")
     signal dismiss()
@@ -16,7 +15,7 @@ ApplicationWindow {
     minimumWidth: 300
     minimumHeight: 300
     color: "transparent"
-    flags: anchored ? Qt.Window | Qt.FramelessWindowHint : Qt.Window
+    flags: Qt.Window | Qt.FramelessWindowHint
     visible: false
     onClosing: (event) => {
         event.accepted = false

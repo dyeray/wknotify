@@ -15,8 +15,6 @@ Item {
     property bool requested: false
     property bool dismissed: false
     property int attempt: 0
-    property int sessionLimit: 10
-    property int itemCount: 0
     property string donePath: "/dashboard"
     property string status: ""
     property bool signInForReview: false
@@ -82,7 +80,6 @@ Item {
         requested = manual
         dismissed = false
         attempt++
-        sessionLimit = Math.min(1000, Math.max(1, preferences.batchSize))
         phase = "loading"
         status = ""
         if (manual)
@@ -111,7 +108,7 @@ Item {
             signIn(true)
         } else if (!dismissed && !hasRemindedForLogin) {
             hasRemindedForLogin = true
-            desktop.remind(qsTr("Sign in to start scheduled reviews."), "login", preferences.soundEnabled)
+            desktop.remindSignIn(qsTr("Sign in to start scheduled reviews."), preferences.soundEnabled)
         }
     }
 
@@ -143,14 +140,7 @@ Item {
     Settings {
         id: preferences
         property int minutes: 60
-        property int batchSize: 10
         property bool soundEnabled: true
-        property bool retryEnabled: false
-
-        onRetryEnabledChanged: {
-            if (app.phase === "ready" && app.sitePath(review.url) === app.reviewPath)
-                review.runJavaScript("setReviewRetry(" + retryEnabled + ")")
-        }
 
         onMinutesChanged: app.desktop.schedule(minutes, app.paused)
     }
@@ -208,7 +198,7 @@ Item {
         onTriggered: {
             const request = app.attempt
             const script = app.desktop.reviewScript
-                           + "\ntry { capReview(" + app.sessionLimit + ", " + preferences.retryEnabled + ") } catch { ({ state: 'failed' }) }"
+                           + "\ntry { startWrapUp() } catch { ({ state: 'failed' }) }"
             review.runJavaScript(script, (result) => {
                 if (app.attempt !== request || app.phase !== "loading")
                     return
@@ -218,14 +208,12 @@ Item {
                     prepare.restart()
                     return
                 }
-                if (result.state !== "ready" || !Number.isInteger(result.count) ||
-                    result.count < 1 || result.count > app.sessionLimit) {
+                if (result.state !== "ready") {
                     app.fail(qsTr("The WaniKani review page could not be prepared."))
                     return
                 }
                 loadTimeout.stop()
                 app.desktop.signedInChanged(true)
-                app.itemCount = result.count
                 const destination = String(result.done)
                 const path = destination.startsWith("/") && !destination.startsWith("//")
                            ? app.sitePath(app.origin + destination) : app.sitePath(destination)
@@ -233,19 +221,13 @@ Item {
                 app.phase = "ready"
                 if (app.dismissed)
                     return
-                if (app.requested || app.desktop.anchored)
-                    app.showCard(app.requested)
-                else
-                    app.desktop.remind(qsTr("%n item(s) ready to review.", "", app.itemCount), "review", preferences.soundEnabled)
+                app.showCard(app.requested)
             })
         }
     }
 
     ReviewCard {
         id: card
-        anchored: app.desktop.anchored
-        heading: app.phase === "ready" ? qsTr("WaniKani reviews · %1 items").arg(app.itemCount)
-                                      : qsTr("WaniKani reviews")
         onDismiss: {
             if (app.phase === "loading") {
                 app.requested = false
@@ -423,9 +405,9 @@ Item {
         id: settings
         title: qsTr("wknotify settings")
         width: 400
-        height: 430
+        height: 335
         minimumWidth: 340
-        minimumHeight: 415
+        minimumHeight: 320
         property bool saving: false
         property bool closeAfterSave: false
         property bool startupEnabled: false
@@ -433,9 +415,7 @@ Item {
         onVisibleChanged: {
             if (visible) {
                 intervalBox.value = preferences.minutes
-                batchBox.value = preferences.batchSize
                 soundBox.checked = preferences.soundEnabled
-                retryBox.checked = preferences.retryEnabled
                 startupEnabled = app.desktop.autostart.enabled()
                 startupBox.checked = startupEnabled
                 startupError.visible = false
@@ -444,9 +424,7 @@ Item {
 
         function save(closeAfter) {
             preferences.minutes = intervalBox.value
-            preferences.batchSize = batchBox.value
             preferences.soundEnabled = soundBox.checked
-            preferences.retryEnabled = retryBox.checked
             startupError.visible = false
             if (startupBox.checked !== startupEnabled) {
                 closeAfterSave = closeAfter
@@ -507,29 +485,9 @@ Item {
                 }
             }
 
-            RowLayout {
-                Layout.fillWidth: true
-                Label {
-                    text: qsTr("Items per session")
-                    Layout.fillWidth: true
-                }
-                SpinBox {
-                    from: 1
-                    to: 1000
-                    editable: true
-                    id: batchBox
-                    Accessible.name: qsTr("Items per session")
-                }
-            }
-
             CheckBox {
                 id: soundBox
                 text: qsTr("Sound enabled")
-            }
-
-            CheckBox {
-                id: retryBox
-                text: qsTr("Allow retrying incorrect answers")
             }
 
             CheckBox {
